@@ -25,7 +25,7 @@ L'applicazione ospita **entrambi i ruoli applicativi nello stesso APK**:
 
 ## 2. Architettura dei Package
 
-Radice sorgenti: `app/src/main/java/com/example/tuttiabordo/` (91 file Java).
+Radice sorgenti: `app/src/main/java/com/example/tuttiabordo/` (92 file Java).
 
 - **`TuttiABordoApp.java`**: sottoclasse di `Application` registrata nel Manifest; inizializza il singleton `TransitRepository` tramite `RepositoryProvider.transit(this)` e collega immediatamente `TripNotificationManager` come `TransitRepository.Listener` globale.
 
@@ -46,13 +46,13 @@ Radice sorgenti: `app/src/main/java/com/example/tuttiabordo/` (91 file Java).
 ### 2.2 `ui/passenger/` — Esperienza Passeggero (15 classi)
 - **`PassengerMainActivity`**: host principale con `BottomNavigationView` a 5 tab (**Mappa**, **Fermate**, **Linee**, **Percorso**, **Preferiti**). Mantiene i 5 Fragment in memoria con transizioni `add`/`hide`/`show` (preservando camera della mappa, query di ricerca e input del route planner) ed espone `focusStopOnMap(stopId)`.
 - **5 Fragment di sezione:**
-  - `PassengerMapFragment`: `SupportMapFragment` con marker pullman live, fermate, polilinee delle linee, avvisi e `StopArrivalsSheetHelper`.
-  - `NearbyStopsFragment` + `NearbyStopAdapter`: elenco fermate ordinate per distanza a piedi da GPS/default UNISA tramite `NearbyStopsFinder`, con badge prossimi arrivi.
+  - `PassengerMapFragment`: `SupportMapFragment` con marker pullman live, fermate, polilinee delle linee, avvisi e `StopArrivalsSheetHelper`. Se il permesso GPS è negato mostra il banner *"Attiva GPS"* (cliccabile sia sul pulsante sia sull'intera card): rilancia la richiesta di permesso e, se Android ha soppresso definitivamente il prompt di sistema, propone un dialog diretto verso le Impostazioni app con riattivazione automatica in `onResume()`.
+  - `NearbyStopsFragment` + `NearbyStopAdapter`: elenco fermate ordinate per distanza a piedi da GPS/default UNISA tramite `NearbyStopsFinder`, con badge prossimi arrivi e aggiornamento automatico dell'origine GPS in `onResume()`/`onHiddenChanged()`.
   - `LinesListFragment` + `BusLineAdapter`: catalogo filtrabile delle linee orientate (`11A/R`, `17A/R`, `23A/R`, `83A/R`), con stato preferito e avvisi attivi.
   - `RoutePlannerFragment` + `RouteOptionAdapter`: ricerca *"Come arrivo a..."* con origine GPS/indirizzo/Casa/Università, destinazione, giorno della settimana e ora di partenza (`RoutePlanner`).
   - `FavoritesFragment` + `FavoriteStopAdapter`: accesso rapido a linee preferite, fermate preferite e luoghi salvati *Casa*/*Università*.
 - **2 Activity di dettaglio:**
-  - `LineDetailActivity` (+ `StopTimelineAdapter`, `TripScheduleAdapter`): mappa della linea con polilinea stradale e pullman attivi, timeline fermate con ETA, lista corse per fascia oraria, badge affollamento live/storico e banner avvisi.
+  - `LineDetailActivity` (+ `StopTimelineAdapter`, `TripScheduleAdapter`): mappa della linea con polilinea stradale e pullman attivi, timeline fermate con ETA, lista corse per fascia oraria, badge affollamento live/storico e banner avvisi filtrato e formattato tramite `ServiceAlertPolicy` (niente duplicazioni `(+X min)`, solo l'ultimo avviso di ritardo per corsa, sola cancellazione se la corsa è soppressa, e nessun avviso di ritardo/traffico per corse concluse).
   - `TripDetailActivity` (+ `TripStopTimelineAdapter`): stato dettagliato di una singola corsa (progress fermata per fermata calcolato da `TripScheduleCalculator`, affollamento live/storico, motivazione cancellazione e toggle campanella *"Aggiornami"*).
 
 ### 2.3 `ui/driver/` — Esperienza Autista (4 classi)
@@ -67,9 +67,9 @@ Modelli Java immutabili con validazione difensiva delle precondizioni nei costru
 - `GeoPoint`, `BusStop`, `BusLine`, `ScheduledTrip`, `VehiclePosition`, `ServiceAlert`, `CrowdingReport`, `TripEvent`, `SavedPlace`, `AddressSuggestion`;
 - Enum: `UserRole`, `ServiceDays`, `TripStatus`, `CrowdingLevel`.
 
-### 2.5 `domain/` e `util/` — Motore di dominio Java puro (12 + 5 classi)
+### 2.5 `domain/` e `util/` — Motore di dominio Java puro (13 + 5 classi)
 Interamente privo di `import android.*`, stateless/thread-safe e coperto da test JUnit JVM:
-- **`domain/`**: `EtaCalculator`, `NearbyStopsFinder`, `NearbyStopInfo`, `StopArrival`, `RoutePlanner`, `RouteOption`, `TripScheduleCalculator`, `StopScheduleEntry`, `StopProgressStatus`, `CrowdingAggregator`, `CrowdingForecast`, `CrowdingPresentation`.
+- **`domain/`**: `EtaCalculator`, `NearbyStopsFinder`, `NearbyStopInfo`, `StopArrival`, `RoutePlanner`, `RouteOption`, `TripScheduleCalculator`, `StopScheduleEntry`, `StopProgressStatus`, `CrowdingAggregator`, `CrowdingForecast`, `CrowdingPresentation`, `ServiceAlertPolicy`.
 - **`util/`**: `GeoMath` (formula di Haversine, proiezione punto-segmento, ascissa curvilinea lungo polilinea, bearing), `TimeUtils` (formattazione `HH:mm` da minuto del giorno `[0, 1439]`), `SimpleJsonParser` (parser JSON leggero in Java puro usato da `RoadRouteResolver` e `GooglePlacesParser` per testabilità JVM senza dipendenze Android `org.json`), `PolylineDecoder` (decodifica Google Encoded Polyline), `StopSuggestionIndex` (indice normalizzato per suggerimenti rapidi su linee, comuni e fermate).
 
 ### 2.6 `location/` — GPS, Foreground Service, Routing e Autocomplete (8 classi)
@@ -217,6 +217,10 @@ Tutti gli algoritmi sono in Java puro, testati indipendentemente dall'emulatore 
 - **Affollamento live e storico (`CrowdingAggregator` + `CrowdingPresentation`):**
   - `CrowdingAggregator` aggrega i report storici per `(lineId, fascia oraria 0..23)` mappando `LOW=1`, `MEDIUM=2`, `HIGH=3` e classificando la media sugli intervalli `[1, 5/3)`, `[5/3, 7/3)`, `[7/3, 3]`;
   - `CrowdingPresentation.resolve(live, historical)` applica la gerarchia unica: **LIVE** (impostato dall'autista) > **HISTORICAL** (*"Generalmente ... affollato"*) > **NONE** (badge nascosto).
+- **Politica e formattazione avvisi (`ServiceAlertPolicy`):**
+  - centralizza il filtraggio in `LocalTransitRepository`, `RemoteTransitRepository` e `LineDetailActivity`: nella vista generale della linea gli avvisi operativi/ritardo vengono mostrati solo per corse attive (`ACTIVE`/`DELAYED`) e scompaiono non appena una corsa termina (`COMPLETED`);
+  - un nuovo avviso di ritardo sulla stessa corsa sostituisce quello precedente (mostrando solo l'ultimo) e la cancellazione di una corsa sopprime eventuali avvisi precedenti di traffico/ritardo lasciando solo l'avviso di cancellazione (`cancel-...`);
+  - `formatDisplayMessage(alert)` evita la duplicazione del suffisso `(+X min)` quando il messaggio dell'avviso include già l'indicazione del ritardo.
 
 ### 4.3 GPS Reale vs Simulato e Foreground Service
 - La selezione della sorgente GPS in `DriverConsoleActivity` sfrutta lo **Strategy Pattern** su `LocationProvider`.
@@ -235,6 +239,7 @@ Tutti gli algoritmi sono in Java puro, testati indipendentemente dall'emulatore 
 | `tuttiabordo_favorites` | `LocalFavoritesRepository` | `Set<String>` di linee e fermate preferite (con copie difensive `new HashSet<>`) | Sempre locale |
 | `tuttiabordo_followed_trips` | `LocalFollowedTripsRepository` | `Set<String>` di `tripId` seguiti con *"Aggiornami"* | Sempre locale |
 | `tuttiabordo_user_places` | `LocalUserPlacesRepository` | JSON di `SavedPlace` per `HOME` e `WORK` | Sempre locale |
+| `tuttiabordo_ui_prefs` | `PassengerMapFragment` | Flag `gps_permission_asked` per gestire il retry del permesso GPS e il fallback alle Impostazioni app | Sempre locale |
 | `tuttiabordo_auth` | `TokenStore` | `current_role`, `jwt_token`, `jwt_expires_at`, `driver_id`, `driver_name` (auto-invalidazione a scadenza) | Modalità remota (`RemoteAuthRepository`) |
 | `tuttiabordo_transit_data` | `LocalTransitStore` | Report utente, avvisi e corse cancellate serializzati in JSON su thread I/O dedicato | Solo modalità offline (`LocalTransitRepository`) |
 
@@ -267,11 +272,11 @@ Gradle inietta automaticamente:
 - **Ottimizzazione release (R8):** configurata in `app/build.gradle.kts` con keep rules in `app/src/main/keepRules/rules.keep`; tutti i DTO in `ApiDtos.java` usano `@SerializedName` esplicito per preservare il mapping JSON anche con offuscamento/minificazione attivi.
 
 ### 5.3 Suite di Test Unitari (`app/src/test/`)
-La suite comprende **17 classi di test JUnit 4** per un totale di **139 unit test JVM** eseguibili senza emulatore (`.\gradlew.bat testDebugUnitTest`), oltre a `app/src/androidTest/.../ExampleInstrumentedTest.java`:
+La suite comprende **18 classi di test JUnit 4** per un totale di **146 unit test JVM** eseguibili senza emulatore (`.\gradlew.bat testDebugUnitTest`), oltre a `app/src/androidTest/.../ExampleInstrumentedTest.java`:
 
 | Area | Classi di test | Test | Cosa verifica |
 |---|---|---:|---|
-| **Dominio (`domain/`)** | `RoutePlannerTest` (20), `EtaCalculatorTest` (16), `CrowdingAggregatorTest` (14), `TripScheduleCalculatorTest` (9), `CrowdingPresentationTest` (6), `NearbyStopsFinderTest` (5), `ScheduledTripStatusTest` (5) | **75** | Calcolo ETA su ascissa curvilinea, soglia 40m, ricerca percorsi diretti e giorni di servizio, aggregazione fasce orarie, gerarchia LIVE/STORICO/NONE, timeline fermate e transizioni stato corsa. |
+| **Dominio (`domain/`)** | `RoutePlannerTest` (20), `EtaCalculatorTest` (16), `CrowdingAggregatorTest` (14), `TripScheduleCalculatorTest` (9), `CrowdingPresentationTest` (6), `NearbyStopsFinderTest` (5), `ScheduledTripStatusTest` (5), `ServiceAlertPolicyTest` (5) | **80** | Calcolo ETA su ascissa curvilinea, soglia 40m, ricerca percorsi diretti e giorni di servizio, aggregazione fasce orarie, gerarchia LIVE/STORICO/NONE, timeline fermate, transizioni stato corsa e politica/formattazione avvisi. |
 | **Modelli & Utility (`model/`, `util/`)** | `ModelPreconditionsTest` (9), `SimpleJsonParserTest` (9), `GeoMathAndTimeUtilsTest` (8), `StopSuggestionIndexTest` (5), `PolylineDecoderTest` (4) | **35** | Invarianti difensivi dei modelli, Haversine/proiezioni/bearing, formattazione orari, parser JSON puro, decodifica polyline e indice suggerimenti linee/fermate. |
-| **Repository & Mapping (`data/`)** | `LocalTransitRepositoryLifecycleTest` (11), `LocalTransitRepositoryLiveCrowdingTest` (4), `TransitDtoMapperTest` (4) | **19** | Ciclo di vita corse, cancellazioni per data e ripristino, affollamento live, mapping difensivo anti-crash dei DTO remoti. |
+| **Repository & Mapping (`data/`)** | `LocalTransitRepositoryLifecycleTest` (13), `LocalTransitRepositoryLiveCrowdingTest` (4), `TransitDtoMapperTest` (4) | **21** | Ciclo di vita corse, cancellazioni per data e ripristino, sostituzione avvisi di ritardo/cancellazione, affollamento live, mapping difensivo anti-crash dei DTO remoti. |
 | **Location & Parser (`location/`)** | `GooglePlacesParserTest` (6), `RoadRouteResolverParserTest` (4) | **10** | Parsing JSON di Google Places API (New), Photon e risposte OSRM. |

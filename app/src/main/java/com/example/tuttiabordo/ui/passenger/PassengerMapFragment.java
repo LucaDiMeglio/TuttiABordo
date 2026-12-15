@@ -2,9 +2,13 @@ package com.example.tuttiabordo.ui.passenger;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,6 +29,7 @@ import com.example.tuttiabordo.databinding.BottomSheetMapDetailBinding;
 import com.example.tuttiabordo.databinding.FragmentPassengerMapBinding;
 import com.example.tuttiabordo.domain.EtaCalculator;
 import com.example.tuttiabordo.domain.NearbyStopsFinder;
+import com.example.tuttiabordo.domain.ServiceAlertPolicy;
 import com.example.tuttiabordo.domain.StopArrival;
 import com.example.tuttiabordo.model.BusLine;
 import com.example.tuttiabordo.model.BusStop;
@@ -47,6 +52,7 @@ import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.gms.tasks.CancellationTokenSource;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -66,6 +72,8 @@ import java.util.Set;
 public class PassengerMapFragment extends Fragment implements OnMapReadyCallback {
 
     private static final String ARG_FOCUS_STOP_ID = "arg_focus_stop_id";
+    private static final String PREFS_UI = "tuttiabordo_ui_prefs";
+    private static final String KEY_GPS_PERMISSION_ASKED = "gps_permission_asked";
     private static final String TAG_STOP_PREFIX = "stop:";
     private static final String TAG_BUS_PREFIX = "bus:";
     private static final int MAX_SHEET_ARRIVALS = 6;
@@ -85,6 +93,8 @@ public class PassengerMapFragment extends Fragment implements OnMapReadyCallback
     private List<ScheduledTrip> latestTrips = Collections.emptyList();
     private List<ServiceAlert> latestAlerts = Collections.emptyList();
     private boolean hasCenteredOnUser;
+    private boolean pendingUserGpsRetry;
+    private boolean rationaleBeforeUserRetry;
     @Nullable
     private String focusStopId;
 
@@ -116,12 +126,22 @@ public class PassengerMapFragment extends Fragment implements OnMapReadyCallback
 
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                boolean wasUserRetry = pendingUserGpsRetry;
+                boolean hadRationaleBefore = rationaleBeforeUserRetry;
+                pendingUserGpsRetry = false;
+                rationaleBeforeUserRetry = false;
+
                 boolean granted = Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_FINE_LOCATION))
                         || Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_COARSE_LOCATION));
                 if (granted) {
                     enableMyLocationOnMap();
                 } else if (binding != null) {
                     binding.cardGpsDeniedBanner.setVisibility(View.VISIBLE);
+                    // Se il sistema ha soppresso il dialog dopo un rifiuto permanente,
+                    // guida l'utente alle impostazioni dell'app per concedere il permesso.
+                    if (wasUserRetry && !hadRationaleBefore && !shouldShowLocationRationale()) {
+                        showOpenAppSettingsDialog();
+                    }
                 }
             });
 
@@ -173,7 +193,8 @@ public class PassengerMapFragment extends Fragment implements OnMapReadyCallback
             binding.cardKeyMissingBanner.setVisibility(View.VISIBLE);
         }
 
-        binding.btnRetryGps.setOnClickListener(v -> requestLocationPermissions());
+        binding.btnRetryGps.setOnClickListener(v -> onRetryGpsClicked());
+        binding.cardGpsDeniedBanner.setOnClickListener(v -> onRetryGpsClicked());
 
         SupportMapFragment mapFragment = (SupportMapFragment)
                 getChildFragmentManager().findFragmentById(R.id.passengerMap);
@@ -187,6 +208,18 @@ public class PassengerMapFragment extends Fragment implements OnMapReadyCallback
         super.onStart();
         // Si registra su TransitRepository nel ciclo visibile per ricevere aggiornamenti SSE/locali.
         transitRepository.addListener(transitListener);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (googleMap != null && binding != null) {
+            if (hasLocationPermission()) {
+                enableMyLocationOnMap();
+            } else if (hasRequestedLocationBefore()) {
+                binding.cardGpsDeniedBanner.setVisibility(View.VISIBLE);
+            }
+        }
     }
 
     @Override
@@ -247,8 +280,11 @@ public class PassengerMapFragment extends Fragment implements OnMapReadyCallback
 
         if (hasLocationPermission()) {
             enableMyLocationOnMap();
+        } else if (!hasRequestedLocationBefore()) {
+            markLocationRequested();
+            requestLocationPermissions(false);
         } else {
-            requestLocationPermissions();
+            binding.cardGpsDeniedBanner.setVisibility(View.VISIBLE);
         }
     }
 
@@ -438,13 +474,22 @@ public class PassengerMapFragment extends Fragment implements OnMapReadyCallback
             sheet.tvSheetSubtitle.setText(R.string.map_bus_at_terminus);
         }
 
+        ServiceAlert selectedAlert = null;
         for (ServiceAlert alert : latestAlerts) {
-            boolean matchesTrip = alert.getTripId() == null || alert.getTripId().equals(target.getTripId());
-            if (alert.getLineId().equals(line.getId()) && matchesTrip) {
-                sheet.tvSheetAlert.setVisibility(View.VISIBLE);
-                sheet.tvSheetAlert.setText(alert.getMessage());
+            if (!alert.getLineId().equals(line.getId())) {
+                continue;
+            }
+            if (target.getTripId().equals(alert.getTripId())) {
+                selectedAlert = alert;
                 break;
             }
+            if (alert.getTripId() == null && selectedAlert == null) {
+                selectedAlert = alert;
+            }
+        }
+        if (selectedAlert != null) {
+            sheet.tvSheetAlert.setVisibility(View.VISIBLE);
+            sheet.tvSheetAlert.setText(ServiceAlertPolicy.formatDisplayMessage(selectedAlert));
         }
 
         sheet.tvSheetSectionHeader.setVisibility(View.GONE);
@@ -484,11 +529,56 @@ public class PassengerMapFragment extends Fragment implements OnMapReadyCallback
         startActivity(intent);
     }
 
-    private void requestLocationPermissions() {
+    private void onRetryGpsClicked() {
+        if (!isAdded()) {
+            return;
+        }
+        if (hasLocationPermission()) {
+            enableMyLocationOnMap();
+            return;
+        }
+        markLocationRequested();
+        requestLocationPermissions(true);
+    }
+
+    private void requestLocationPermissions(boolean fromUserAction) {
+        pendingUserGpsRetry = fromUserAction;
+        rationaleBeforeUserRetry = fromUserAction && shouldShowLocationRationale();
         locationPermissionLauncher.launch(new String[]{
                 Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION
         });
+    }
+
+    private boolean shouldShowLocationRationale() {
+        return shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
+                || shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION);
+    }
+
+    private boolean hasRequestedLocationBefore() {
+        SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_UI, Context.MODE_PRIVATE);
+        return prefs.getBoolean(KEY_GPS_PERMISSION_ASKED, false);
+    }
+
+    private void markLocationRequested() {
+        SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_UI, Context.MODE_PRIVATE);
+        prefs.edit().putBoolean(KEY_GPS_PERMISSION_ASKED, true).apply();
+    }
+
+    private void showOpenAppSettingsDialog() {
+        if (!isAdded()) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.map_gps_settings_dialog_title)
+                .setMessage(R.string.map_gps_settings_dialog_message)
+                .setPositiveButton(R.string.action_open_settings, (dialog, which) -> {
+                    Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    intent.setData(Uri.fromParts("package", requireContext().getPackageName(), null));
+                    startActivity(intent);
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
     }
 
     private boolean hasLocationPermission() {

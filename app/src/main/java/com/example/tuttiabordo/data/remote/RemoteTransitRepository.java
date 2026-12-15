@@ -6,6 +6,7 @@ import android.util.Log;
 
 import com.example.tuttiabordo.data.repository.TransitRepository;
 import com.example.tuttiabordo.data.source.UnisaDatasetFactory;
+import com.example.tuttiabordo.domain.ServiceAlertPolicy;
 import com.example.tuttiabordo.location.RoadRouteResolver;
 import com.example.tuttiabordo.model.BusLine;
 import com.example.tuttiabordo.model.BusStop;
@@ -247,12 +248,15 @@ public final class RemoteTransitRepository implements TransitRepository {
             }
             alerts.clear();
             if (dto.activeAlerts != null) {
+                List<ServiceAlert> mappedAlerts = new ArrayList<>(dto.activeAlerts.size());
                 for (ApiDtos.ServiceAlertDto a : dto.activeAlerts) {
                     ServiceAlert mapped = TransitDtoMapper.toAlert(a);
-                    if (mapped != null && !isAlertForCompletedTripLocked(mapped)) {
-                        alerts.add(mapped);
+                    if (mapped != null) {
+                        mappedAlerts.add(mapped);
                     }
                 }
+                alerts.addAll(ServiceAlertPolicy.normalizeActiveAlerts(
+                        mappedAlerts, tripsById, System.currentTimeMillis()));
             }
             if (dto.crowdingReports != null) {
                 crowdingReports.clear();
@@ -413,10 +417,14 @@ public final class RemoteTransitRepository implements TransitRepository {
             ScheduledTrip previous = tripsById.put(trip.getId(), trip);
             if (trip.getStatus() == TripStatus.COMPLETED) {
                 removedAlerts = alerts.removeIf(alert -> trip.getId().equals(alert.getTripId()));
+            } else if (trip.isCancelled()) {
+                removedAlerts = alerts.removeIf(
+                        alert -> trip.getId().equals(alert.getTripId())
+                                && !ServiceAlertPolicy.isCancellationAlert(alert));
             } else if (previous != null && previous.isCancelled() && !trip.isCancelled()) {
                 removedAlerts = alerts.removeIf(
                         alert -> trip.getId().equals(alert.getTripId())
-                                && alert.getId().startsWith("cancel-"));
+                                && ServiceAlertPolicy.isCancellationAlert(alert));
             }
         }
         notifyTripsChanged();
@@ -437,9 +445,13 @@ public final class RemoteTransitRepository implements TransitRepository {
             if (isAlertForCompletedTripLocked(alert)) {
                 return;
             }
+            if (!ServiceAlertPolicy.isCancellationAlert(alert) && isAlertForCancelledTripLocked(alert)) {
+                return;
+            }
             alerts.removeIf(existing ->
                     existing.getId().equals(alert.getId())
                             || existing.getId().equals(optimisticId)
+                            || isSupersededByAlert(existing, alert)
                             || isSameNonDelayTripAlert(existing, alert));
             alerts.add(0, alert);
         }
@@ -452,6 +464,27 @@ public final class RemoteTransitRepository implements TransitRepository {
         }
         ScheduledTrip trip = tripsById.get(alert.getTripId());
         return trip != null && trip.getStatus() == TripStatus.COMPLETED;
+    }
+
+    private boolean isAlertForCancelledTripLocked(ServiceAlert alert) {
+        if (alert.getTripId() == null) {
+            return false;
+        }
+        ScheduledTrip trip = tripsById.get(alert.getTripId());
+        return trip != null && trip.isCancelled();
+    }
+
+    private static boolean isSupersededByAlert(ServiceAlert existing, ServiceAlert incoming) {
+        if (ServiceAlertPolicy.isCancellationAlert(incoming)) {
+            return incoming.getTripId() != null && incoming.getTripId().equals(existing.getTripId());
+        }
+        if (incoming.getDelayMinutes() > 0 && existing.getDelayMinutes() > 0) {
+            if (incoming.getTripId() != null) {
+                return incoming.getTripId().equals(existing.getTripId());
+            }
+            return existing.getTripId() == null && incoming.getLineId().equals(existing.getLineId());
+        }
+        return false;
     }
 
     private static boolean isSameNonDelayTripAlert(ServiceAlert a, ServiceAlert b) {
@@ -592,15 +625,9 @@ public final class RemoteTransitRepository implements TransitRepository {
     @Override
     public List<ServiceAlert> getActiveAlerts() {
         long now = System.currentTimeMillis();
-        List<ServiceAlert> active = new ArrayList<>();
         synchronized (stateLock) {
-            for (ServiceAlert alert : alerts) {
-                if (alert.isActiveAt(now) && !isAlertForCompletedTripLocked(alert)) {
-                    active.add(alert);
-                }
-            }
+            return ServiceAlertPolicy.normalizeActiveAlerts(alerts, tripsById, now);
         }
-        return Collections.unmodifiableList(active);
     }
 
     @Override
@@ -649,6 +676,7 @@ public final class RemoteTransitRepository implements TransitRepository {
             throw new IllegalArgumentException("Avviso obbligatorio");
         }
         getLine(alert.getLineId());
+        boolean updatedTrip = false;
         synchronized (stateLock) {
             if (alert.getTripId() != null) {
                 ScheduledTrip target = tripsById.get(alert.getTripId());
@@ -662,8 +690,14 @@ public final class RemoteTransitRepository implements TransitRepository {
                             return;
                         }
                     }
+                } else if (target != null) {
+                    tripsById.put(target.getId(), target.withDelay(alert.getDelayMinutes()));
+                    updatedTrip = true;
                 }
             }
+        }
+        if (updatedTrip) {
+            notifyTripsChanged();
         }
         applyAlertUpdate(alert);
 
@@ -783,16 +817,21 @@ public final class RemoteTransitRepository implements TransitRepository {
         }
         ScheduledTrip current = getTrip(tripId);
         boolean isToday = date.equals(LocalDate.now());
-        boolean removed = false;
+        boolean removedVehicle = false;
+        boolean removedAlerts = false;
         synchronized (stateLock) {
             tripsById.put(tripId, current.cancelledOn(date, reason));
             if (isToday) {
-                removed = activeVehicles.remove(tripId) != null;
+                removedVehicle = activeVehicles.remove(tripId) != null;
+                removedAlerts = alerts.removeIf(a -> tripId.equals(a.getTripId()));
             }
         }
         notifyTripsChanged();
-        if (removed) {
+        if (removedVehicle) {
             notifyVehiclesChanged();
+        }
+        if (removedAlerts) {
+            notifyAlertsChanged();
         }
 
         String encoded = encodeSegment(tripId);
@@ -822,7 +861,7 @@ public final class RemoteTransitRepository implements TransitRepository {
             tripsById.put(tripId, current.restoredOn(date));
             if (isToday) {
                 removedAlerts = alerts.removeIf(
-                        a -> tripId.equals(a.getTripId()) && a.getId().startsWith("cancel-"));
+                        a -> tripId.equals(a.getTripId()) && ServiceAlertPolicy.isCancellationAlert(a));
             }
         }
         notifyTripsChanged();

@@ -7,6 +7,7 @@ import android.os.Looper;
 
 import com.example.tuttiabordo.data.repository.TransitRepository;
 import com.example.tuttiabordo.domain.CrowdingPresentation;
+import com.example.tuttiabordo.domain.ServiceAlertPolicy;
 import com.example.tuttiabordo.location.RoadRouteResolver;
 import com.example.tuttiabordo.model.BusLine;
 import com.example.tuttiabordo.model.BusStop;
@@ -345,6 +346,9 @@ public final class LocalTransitRepository implements TransitRepository {
                     return;
                 }
             }
+            if (alert.getDelayMinutes() > 0) {
+                removePreviousDelayAlertsLocked(alert.getLineId(), alert.getTripId());
+            }
             alerts.add(0, alert);
 
             if (alert.getDelayMinutes() > 0) {
@@ -545,10 +549,13 @@ public final class LocalTransitRepository implements TransitRepository {
             tripsById.put(tripId, cancelled);
 
             if (isToday) {
+                // La cancellazione sostituisce qualsiasi avviso precedente sulla corsa (ritardi, traffico, deviazioni).
+                alerts.removeIf(a -> tripId.equals(a.getTripId()));
                 String alertText = "Corsa " + TimeUtils.format(existing.getDepartureMinute())
                         + " cancellata: " + reason.trim();
                 ServiceAlert alert = new ServiceAlert(
-                        "cancel-" + UUID.randomUUID().toString().substring(0, 8),
+                        ServiceAlertPolicy.CANCELLATION_ID_PREFIX
+                                + UUID.randomUUID().toString().substring(0, 8),
                         line.getId(), tripId, alertText, 0, System.currentTimeMillis());
                 alerts.add(0, alert);
                 alertsSnapshot = activeAlertsLocked(System.currentTimeMillis());
@@ -616,7 +623,7 @@ public final class LocalTransitRepository implements TransitRepository {
 
             if (isToday) {
                 boolean removedAlerts = alerts.removeIf(
-                        a -> tripId.equals(a.getTripId()) && a.getId().startsWith("cancel-"));
+                        a -> tripId.equals(a.getTripId()) && ServiceAlertPolicy.isCancellationAlert(a));
                 if (removedAlerts) {
                     alertsSnapshot = activeAlertsLocked(System.currentTimeMillis());
                     userAlertsToSave = extractUserAlertsLocked();
@@ -749,25 +756,14 @@ public final class LocalTransitRepository implements TransitRepository {
     }
 
     private List<ServiceAlert> activeAlertsLocked(long nowMillis) {
-        List<ServiceAlert> active = new ArrayList<>();
-        for (ServiceAlert alert : alerts) {
-            if (!alert.isActiveAt(nowMillis)) {
-                continue;
-            }
-            if (isAlertForCompletedTripLocked(alert)) {
-                continue;
-            }
-            active.add(alert);
-        }
-        return Collections.unmodifiableList(active);
+        return ServiceAlertPolicy.normalizeActiveAlerts(alerts, tripsById, nowMillis);
     }
 
-    private boolean isAlertForCompletedTripLocked(ServiceAlert alert) {
-        if (alert.getTripId() == null) {
-            return false;
-        }
-        ScheduledTrip trip = tripsById.get(alert.getTripId());
-        return trip != null && trip.getStatus() == TripStatus.COMPLETED;
+    private void removePreviousDelayAlertsLocked(String lineId, String tripId) {
+        alerts.removeIf(existing -> existing.getDelayMinutes() > 0
+                && (tripId != null
+                        ? tripId.equals(existing.getTripId())
+                        : existing.getTripId() == null && lineId.equals(existing.getLineId())));
     }
 
     private boolean hasActiveNonDelayAlertLocked(String tripId, String message, long nowMillis) {

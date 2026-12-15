@@ -32,6 +32,9 @@
     <!-- Mappa Passeggero -->
     <string name="map_gps_denied_banner">Permesso GPS non concesso: mappa centrata tra Salerno e Campus di Fisciano.</string>
     <string name="map_gps_retry">Attiva GPS</string>
+    <string name="map_gps_settings_dialog_title">Permesso posizione richiesto</string>
+    <string name="map_gps_settings_dialog_message">Apri le impostazioni dell\'app e abilita Posizione per attivare il GPS.</string>
+    <string name="action_open_settings">Apri impostazioni</string>
     <string name="map_key_missing_banner">MAPS_API_KEY non configurata in local.properties: i riquadri della mappa non saranno visibili.</string>
     <string name="map_active_buses_count">%1$d mezzi attivi</string>
     <string name="map_no_active_buses">Nessun mezzo in corsa</string>

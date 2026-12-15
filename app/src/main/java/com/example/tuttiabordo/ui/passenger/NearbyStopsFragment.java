@@ -130,11 +130,23 @@ public class NearbyStopsFragment extends Fragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        if (usingFallbackOrigin && hasLocationPermission()) {
+            resolveUserOrigin();
+        }
+    }
+
+    @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
         if (!hidden && isAdded()) {
             lastVehicleRefreshUptimeMs = SystemClock.uptimeMillis();
-            refreshStops();
+            if (usingFallbackOrigin && hasLocationPermission()) {
+                resolveUserOrigin();
+            } else {
+                refreshStops();
+            }
         }
     }
 
@@ -154,13 +166,15 @@ public class NearbyStopsFragment extends Fragment {
         super.onDestroyView();
     }
 
-    private void resolveUserOrigin() {
-        boolean hasPerm = ContextCompat.checkSelfPermission(
+    private boolean hasLocationPermission() {
+        return ContextCompat.checkSelfPermission(
                 requireContext(), Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 || ContextCompat.checkSelfPermission(
                 requireContext(), Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
 
-        if (!hasPerm || locationCancelToken == null) {
+    private void resolveUserOrigin() {
+        if (!hasLocationPermission() || locationCancelToken == null) {
             userOrigin = SALERNO_CENTER;
             usingFallbackOrigin = true;
             return;

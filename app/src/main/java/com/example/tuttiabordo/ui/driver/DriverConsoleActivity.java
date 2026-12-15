@@ -36,6 +36,7 @@ import com.example.tuttiabordo.model.CrowdingReport;
 import com.example.tuttiabordo.model.GeoPoint;
 import com.example.tuttiabordo.model.ScheduledTrip;
 import com.example.tuttiabordo.model.ServiceAlert;
+import com.example.tuttiabordo.model.TripStatus;
 import com.example.tuttiabordo.model.VehiclePosition;
 import com.example.tuttiabordo.ui.common.MapUiHelper;
 import com.example.tuttiabordo.util.TimeUtils;
@@ -81,6 +82,7 @@ public class DriverConsoleActivity extends AppCompatActivity implements OnMapRea
     private int departureMinute;
     private BusLine line;
     private boolean tripCancelled;
+    private boolean tripCompleted;
 
     private GoogleMap googleMap;
     private Marker busMarker;
@@ -132,9 +134,11 @@ public class DriverConsoleActivity extends AppCompatActivity implements OnMapRea
             for (ScheduledTrip t : trips) {
                 if (tripId.equals(t.getId())) {
                     boolean nowCancelled = t.isCancelled();
-                    if (nowCancelled != tripCancelled) {
+                    boolean nowCompleted = t.getStatus() == TripStatus.COMPLETED;
+                    if (nowCancelled != tripCancelled || nowCompleted != tripCompleted) {
                         tripCancelled = nowCancelled;
-                        if (tripCancelled) {
+                        tripCompleted = nowCompleted;
+                        if (tripCancelled || tripCompleted) {
                             stopLocationProvider();
                             tripRunning = false;
                         }
@@ -236,6 +240,7 @@ public class DriverConsoleActivity extends AppCompatActivity implements OnMapRea
             return;
         }
         tripCancelled = currentTrip.isCancelled();
+        tripCompleted = currentTrip.getStatus() == TripStatus.COMPLETED;
         selectedLiveCrowding = currentTrip.getLiveCrowdingLevel();
 
         if (savedInstanceState != null) {
@@ -371,6 +376,7 @@ public class DriverConsoleActivity extends AppCompatActivity implements OnMapRea
             refreshTripUiState();
             return;
         }
+        tripCompleted = false;
         tripRunning = true;
         restartActiveLocationProvider();
         refreshTripUiState();
@@ -379,6 +385,7 @@ public class DriverConsoleActivity extends AppCompatActivity implements OnMapRea
     private void endTripAndAskCrowding() {
         stopLocationProvider();
         tripRunning = false;
+        tripCompleted = true;
         simOffsetMeters = 0.0;
         transitRepository.endTrip(tripId);
         refreshTripUiState();
@@ -522,7 +529,7 @@ public class DriverConsoleActivity extends AppCompatActivity implements OnMapRea
         binding.tvDriverStatusBadge.setBackgroundTintList(
                 ColorStateList.valueOf(ContextCompat.getColor(this, R.color.unisa_primary_dark)));
         binding.btnToggleTrip.setEnabled(true);
-        binding.btnSendAlert.setEnabled(true);
+        binding.btnSendAlert.setEnabled(!tripCompleted);
         binding.btnCancelTrip.setEnabled(true);
         binding.btnCancelTrip.setText(R.string.driver_cancel_trip);
         binding.btnCancelTrip.setIconResource(R.drawable.ic_cancel);

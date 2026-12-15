@@ -26,6 +26,7 @@ import com.example.tuttiabordo.data.repository.FollowedTripsRepository;
 import com.example.tuttiabordo.data.repository.RepositoryProvider;
 import com.example.tuttiabordo.data.repository.TransitRepository;
 import com.example.tuttiabordo.databinding.ActivityLineDetailBinding;
+import com.example.tuttiabordo.domain.ServiceAlertPolicy;
 import com.example.tuttiabordo.model.BusLine;
 import com.example.tuttiabordo.model.BusStop;
 import com.example.tuttiabordo.model.ScheduledTrip;
@@ -69,6 +70,7 @@ public class LineDetailActivity extends AppCompatActivity implements OnMapReadyC
     private TripScheduleAdapter scheduleAdapter;
     private List<ScheduledTrip> latestLineTrips = Collections.emptyList();
     private List<VehiclePosition> latestVehicles = Collections.emptyList();
+    private List<ServiceAlert> latestAlerts = Collections.emptyList();
 
     private GoogleMap googleMap;
     private Polyline routePolyline;
@@ -99,13 +101,15 @@ public class LineDetailActivity extends AppCompatActivity implements OnMapReadyC
 
         @Override
         public void onAlertsChanged(List<ServiceAlert> activeAlerts) {
-            renderAlerts(activeAlerts);
+            latestAlerts = activeAlerts;
+            renderAlerts();
         }
 
         @Override
         public void onTripsChanged(List<ScheduledTrip> trips) {
             latestLineTrips = transitRepository.getTripsForLine(line.getId());
             refreshScheduleList();
+            renderAlerts();
         }
 
         @Override
@@ -315,19 +319,16 @@ public class LineDetailActivity extends AppCompatActivity implements OnMapReadyC
         }
     }
 
-    private void renderAlerts(List<ServiceAlert> allAlerts) {
+    private void renderAlerts() {
         binding.llLineAlertsContainer.removeAllViews();
+        List<ServiceAlert> visibleAlerts = ServiceAlertPolicy.filterForLine(
+                line.getId(), latestAlerts, latestLineTrips, System.currentTimeMillis());
         int count = 0;
         int topGapPx = Math.round(4 * getResources().getDisplayMetrics().density);
         Set<String> renderedLines = new HashSet<>();
-        for (ServiceAlert alert : allAlerts) {
-            if (!alert.getLineId().equals(line.getId())) {
-                continue;
-            }
-            String delayTag = alert.getDelayMinutes() > 0
-                    ? " (" + getString(R.string.line_detail_delay_tag, alert.getDelayMinutes()) + ")"
-                    : "";
-            String bulletText = getString(R.string.line_alert_bullet, alert.getMessage(), delayTag);
+        for (ServiceAlert alert : visibleAlerts) {
+            String formatted = ServiceAlertPolicy.formatDisplayMessage(alert);
+            String bulletText = getString(R.string.line_alert_bullet, formatted, "");
             if (!renderedLines.add(bulletText)) {
                 continue;
             }

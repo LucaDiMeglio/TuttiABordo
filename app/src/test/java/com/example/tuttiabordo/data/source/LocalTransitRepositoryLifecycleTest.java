@@ -328,4 +328,52 @@ public class LocalTransitRepositoryLifecycleTest {
         assertEquals(1, events.size());
         assertEquals(TripEvent.Type.RESTORED, events.get(0).getType());
     }
+
+    @Test
+    public void publishAlert_newDelayReplacesPreviousDelayAlertOnSameTrip() {
+        repository.startTrip(firstTrip.getId());
+        long now = System.currentTimeMillis();
+
+        repository.publishAlert(new ServiceAlert(
+                "alert-10", line17.getId(), firstTrip.getId(),
+                "Traffico intenso (+10 min)", 10, now - 500));
+        repository.publishAlert(new ServiceAlert(
+                "alert-20", line17.getId(), firstTrip.getId(),
+                "Ritardo accumulato (+20 min)", 20, now));
+
+        List<ServiceAlert> tripAlerts = new ArrayList<>();
+        for (ServiceAlert alert : repository.getActiveAlerts()) {
+            if (firstTrip.getId().equals(alert.getTripId())) {
+                tripAlerts.add(alert);
+            }
+        }
+        assertEquals(1, tripAlerts.size());
+        assertEquals("alert-20", tripAlerts.get(0).getId());
+        assertEquals(20, tripAlerts.get(0).getDelayMinutes());
+    }
+
+    @Test
+    public void cancelTrip_replacesPriorDelayAndDetourAlertsWithCancellationOnly() {
+        repository.startTrip(firstTrip.getId());
+        long now = System.currentTimeMillis();
+
+        repository.publishAlert(new ServiceAlert(
+                "alert-10", line17.getId(), firstTrip.getId(),
+                "Traffico intenso (+10 min)", 10, now - 500));
+        repository.publishAlert(new ServiceAlert(
+                "alert-detour", line17.getId(), firstTrip.getId(),
+                "Deviazione temporanea sul percorso", 0, now - 200));
+
+        repository.cancelTrip(firstTrip.getId(), LocalDate.now(), "Guasto meccanico");
+
+        List<ServiceAlert> tripAlerts = new ArrayList<>();
+        for (ServiceAlert alert : repository.getActiveAlerts()) {
+            if (firstTrip.getId().equals(alert.getTripId())) {
+                tripAlerts.add(alert);
+            }
+        }
+        assertEquals(1, tripAlerts.size());
+        assertTrue(tripAlerts.get(0).getId().startsWith("cancel-"));
+        assertTrue(tripAlerts.get(0).getMessage().contains("cancellata"));
+    }
 }

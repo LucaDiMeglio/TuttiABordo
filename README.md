@@ -7,7 +7,7 @@ Applicazione Android nativa per il monitoraggio in tempo reale del trasporto pub
 - **UI:** Android Views XML, `ViewBinding`, Material Components `1.14.0`, layout dedicato `layout-land/` per console autista
 - **Mappe & Posizione:** Google Maps SDK (`20.1.0`), FusedLocationProviderClient (`21.4.0`), Foreground Service `location`
 - **Rete & Real-time:** OkHttp `5.5.1`, OkHttp-SSE `5.5.1` (Server-Sent Events), Gson `2.15.0`
-- **Testing:** JUnit 4 (139 unit test JVM in 17 classi)
+- **Testing:** JUnit 4 (146 unit test JVM in 18 classi)
 
 ## Prerequisiti
 - **Android Studio** aggiornato con Android SDK (API 37) e JDK 11/17
@@ -33,7 +33,7 @@ API_BASE_URL=https://<YOUR_BACKEND_HOST>
 Da **Android Studio**, sincronizzare Gradle ed eseguire la configurazione `app` su emulatore o dispositivo fisico. Da terminale Windows (PowerShell):
 
 ```powershell
-# Eseguire tutti i 139 unit test JVM (non richiede emulatore)
+# Eseguire tutti i 146 unit test JVM (non richiede emulatore)
 .\gradlew.bat testDebugUnitTest
 
 # Compilare l'APK di debug
@@ -56,7 +56,7 @@ Su Linux/macOS usare `./gradlew` al posto di `.\gradlew.bat`.
 | Tab Fermate vicine, Linee, Dettaglio linea/corsa o Preferiti | `ui/passenger/PassengerMainActivity.java`, `NearbyStopsFragment.java`, `LinesListFragment.java`, `LineDetailActivity.java`, `TripDetailActivity.java`, `FavoritesFragment.java` |
 | Pianificatore *"Come arrivo a..."* e autocomplete indirizzi | `ui/passenger/RoutePlannerFragment.java`, `domain/RoutePlanner.java`, `ui/common/AddressAutocompleteController.java`, `location/GooglePlacesAutocompleteService.java` |
 | Console Autista, GPS reale/simulato e tracciamento in background | `ui/driver/DriverConsoleActivity.java`, `DriverTripSelectionActivity.java`, `location/DriverTrackingService.java`, `RealGpsProvider.java`, `SimulatedGpsProvider.java` |
-| Calcolo ETA, ascissa curvilinea o affollamento live/storico | `domain/EtaCalculator.java`, `util/GeoMath.java`, `domain/CrowdingAggregator.java`, `domain/CrowdingPresentation.java`, `domain/TripScheduleCalculator.java` |
+| Calcolo ETA, ascissa curvilinea, affollamento o politica avvisi | `domain/EtaCalculator.java`, `util/GeoMath.java`, `domain/CrowdingAggregator.java`, `domain/CrowdingPresentation.java`, `domain/TripScheduleCalculator.java`, `domain/ServiceAlertPolicy.java` |
 | Chiamate REST, stream SSE, DTO o cache remota | `data/remote/ApiClient.java`, `ApiDtos.java`, `TransitDtoMapper.java`, `TransitSseClient.java`, `RemoteTransitRepository.java` |
 | Dataset UNISA, modalità offline/demo o preferenze locali | `data/repository/RepositoryProvider.java`, `data/source/UnisaDatasetFactory.java`, `LocalTransitRepository.java`, `DemoTripRunner.java`, `LocalFavoritesRepository.java` |
 | Notifiche locali *"Aggiornami"* | `TuttiABordoApp.java`, `notification/TripNotificationManager.java`, `data/source/LocalFollowedTripsRepository.java` |
