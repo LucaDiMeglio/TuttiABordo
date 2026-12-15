@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- In build debug consente HTTP in rete locale (es. 192.168.x.x) per test su smartphone fisici -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

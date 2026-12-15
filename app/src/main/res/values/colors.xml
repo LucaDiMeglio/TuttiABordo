@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palette Material 3 stile app di mobilità (blu trasporti profondo + ottanio) -->
+    <color name="unisa_primary">#0D47A1</color>
+    <color name="unisa_primary_dark">#082F6B</color>
+    <color name="unisa_primary_container">#DCE8FC</color>
+    <color name="unisa_on_primary_container">#0A2E63</color>
+    <color name="unisa_secondary">#00897B</color>
+    <color name="unisa_secondary_container">#D3F2EE</color>
+    <color name="unisa_on_secondary_container">#004D45</color>
+
+    <color name="surface_background">#F6F8FB</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_subtle">#EEF3F8</color>
+    <color name="text_primary">#111B27</color>
+    <color name="text_secondary">#5A6B7D</color>
+    <color name="text_muted">#8A99A8</color>
+    <color name="divider">#E2E8F0</color>
+
+    <!-- Badge semantici: affollamento e puntualità -->
+    <color name="crowding_low_bg">#E6F5EC</color>
+    <color name="crowding_low_fg">#166534</color>
+    <color name="crowding_medium_bg">#FEF3C7</color>
+    <color name="crowding_medium_fg">#B45309</color>
+    <color name="crowding_high_bg">#FEE2E2</color>
+    <color name="crowding_high_fg">#B91C1C</color>
+    <color name="badge_neutral_bg">#EDF2F7</color>
+    <color name="badge_neutral_fg">#5B6B7C</color>
+
+    <!-- Avvisi, ritardi e cancellazioni -->
+    <color name="alert_banner_bg">#FFF7ED</color>
+    <color name="alert_banner_fg">#C2410C</color>
+    <color name="alert_banner_stroke">#FDBA74</color>
+    <color name="cancelled_bg">#FEF2F2</color>
+    <color name="cancelled_fg">#B91C1C</color>
+    <color name="cancelled_stroke">#FCA5A5</color>
+
+    <!-- Controlli console autista ad alto contrasto -->
+    <color name="driver_start_bg">#15803D</color>
+    <color name="driver_stop_bg">#B91C1C</color>
+    <color name="driver_alert_bg">#D97706</color>
+    <color name="driver_cancel_bg">#991B1B</color>
+
+    <color name="favorite_gold">#F59E0B</color>
+    <color name="white">#FFFFFF</color>
+</resources>

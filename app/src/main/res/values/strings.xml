@@ -1,0 +1,199 @@
+<resources>
+    <string name="app_name">TuttiABordo</string>
+    <string name="app_subtitle">La mobilità universitaria in tempo reale</string>
+
+    <!-- Login (pulito, minimale per Passeggero; sezione Autista invariata) -->
+    <string name="login_passenger_button">Accedi come passeggero</string>
+    <string name="login_driver_title">Accesso Autista</string>
+    <string name="login_driver_subtitle">Area riservata al personale di bordo</string>
+    <string name="login_driver_username_hint">Username</string>
+    <string name="login_driver_password_hint">Password</string>
+    <string name="login_driver_button">Accedi</string>
+    <string name="login_driver_invalid">Credenziali non valide. Verifica username e password.</string>
+    <string name="login_driver_network_error">Server non raggiungibile. Controlla la connessione e riprova.</string>
+
+    <!-- Comune -->
+    <string name="action_logout">Cambia ruolo</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="action_confirm">Conferma</string>
+    <string name="action_save">Salva</string>
+    <string name="action_open_line">Dettagli linea</string>
+    <string name="action_show_on_map">Mostra su mappa</string>
+    <string name="action_favorite_add">Aggiungi ai preferiti</string>
+    <string name="action_favorite_remove">Rimuovi dai preferiti</string>
+
+    <!-- Navigazione Passeggero (5 tab) -->
+    <string name="nav_map">Mappa</string>
+    <string name="nav_stops">Fermate</string>
+    <string name="nav_lines">Linee</string>
+    <string name="nav_route">Percorso</string>
+    <string name="nav_favorites">Preferiti</string>
+
+    <!-- Mappa Passeggero -->
+    <string name="map_gps_denied_banner">Permesso GPS non concesso: mappa centrata tra Salerno e Campus di Fisciano.</string>
+    <string name="map_gps_retry">Attiva GPS</string>
+    <string name="map_key_missing_banner">MAPS_API_KEY non configurata in local.properties: i riquadri della mappa non saranno visibili.</string>
+    <string name="map_active_buses_count">%1$d mezzi attivi</string>
+    <string name="map_no_active_buses">Nessun mezzo in corsa</string>
+    <string name="map_stop_sheet_eta_title">Prossimi passaggi</string>
+    <string name="map_stop_no_live_eta">Nessun passaggio imminente rilevato.</string>
+    <string name="map_stop_lines_serving">Linee in transito</string>
+    <string name="map_bus_sheet_title">Linea %1$s • %2$s</string>
+    <string name="map_bus_next_stop">Prossima fermata: %1$s (ETA %2$d min)</string>
+    <string name="map_bus_at_terminus">Il mezzo è arrivato al capolinea.</string>
+    <string name="map_bus_open_timeline_row">• Apri timeline corsa e notifiche \"Aggiornami\"</string>
+    <string name="eta_arriving_now">In arrivo</string>
+    <string name="eta_minutes">%1$d min</string>
+    <string name="stop_arrival_live_row">LIVE • Linea %1$s (%2$s) — %3$s · %4$s</string>
+    <string name="stop_arrival_scheduled_row">%1$s • Linea %2$s (%3$s)</string>
+    <string name="stop_serving_line_row">• Linea %1$s — %2$s</string>
+    <string name="line_code_label">Linea %1$s</string>
+    <string name="line_code_name_label">Linea %1$s — %2$s</string>
+    <string name="line_alert_bullet">• %1$s%2$s</string>
+
+    <!-- Sezione Fermate (stile Moovit) -->
+    <string name="nearby_stops_fallback_banner">Posizione GPS non attiva: fermate ordinate dal centro di Salerno.</string>
+    <string name="nearby_stop_distance_walk">%1$d m · %2$d min a piedi</string>
+    <string name="nearby_stop_distance_km">%1$.1f km · %2$d min a piedi</string>
+    <string name="nearby_stop_next_live">Prossimo: Linea %1$s • %2$s (GPS %3$s)</string>
+    <string name="nearby_stop_next_live_ontime">Prossimo: Linea %1$s • %2$s (In orario · %3$d min)</string>
+    <string name="nearby_stop_next_scheduled">Prossimo programmato: Linea %1$s alle %2$s</string>
+    <string name="nearby_stop_no_arrivals">Nessun\'altra corsa oggi a questa fermata</string>
+
+    <!-- Linee, Dettaglio Linea e Dettaglio Corsa -->
+    <string name="lines_search_hint">Cerca linea, comune o fermata…</string>
+    <string name="lines_suggestion_municipality_suffix">\u0020(Comune)</string>
+    <string name="lines_empty_search">Nessuna linea corrisponde alla ricerca.</string>
+    <string name="line_stops_count">%1$d fermate</string>
+    <string name="line_alert_active_chip">Avviso attivo</string>
+    <string name="line_detail_stops_section">Sequenza fermate</string>
+    <string name="line_detail_schedule_section">Partenze di oggi (tocca per la timeline)</string>
+    <string name="line_detail_delay_tag">+%1$d min</string>
+    <string name="line_detail_offset_start">Partenza</string>
+    <string name="line_detail_offset_min">+%1$d min</string>
+
+    <string name="trip_status_live_ontime">In corsa · In orario</string>
+    <string name="trip_status_live_delay">In corsa · +%1$d min</string>
+    <string name="trip_status_delayed">Ritardo · +%1$d min</string>
+    <string name="trip_status_cancelled">Cancellata</string>
+    <string name="trip_status_completed">Conclusa</string>
+    <string name="trip_status_scheduled">Programmata</string>
+
+    <string name="trip_detail_title">Dettaglio corsa %1$s</string>
+    <string name="trip_detail_scheduled_label">Programmato</string>
+    <string name="trip_detail_ontime_pill">In orario</string>
+    <string name="trip_detail_next_stop_chip">Prossima</string>
+    <string name="trip_detail_passed_chip">Superata</string>
+    <string name="trip_detail_cancelled_banner">Corsa cancellata: %1$s</string>
+    <string name="trip_notify_off">Aggiornami</string>
+    <string name="trip_notify_on">Notifiche attive</string>
+    <string name="trip_notify_enabled_toast">Riceverai una notifica su partenza, ritardi, deviazioni, affollamento live o cancellazione</string>
+    <string name="trip_notify_disabled_toast">Notifiche disattivate per questa corsa</string>
+    <string name="trip_notify_permission_denied">Permesso notifiche negato: abilitalo dalle impostazioni per ricevere gli avvisi.</string>
+
+    <!-- Canale notifiche Android -->
+    <string name="notification_channel_name">Aggiornamenti corse UNISA</string>
+    <string name="notification_channel_desc">Notifiche in tempo reale su partenze, ritardi, deviazioni, affollamento live e cancellazioni delle corse seguite</string>
+    <string name="notification_title_default">Linea %1$s (%2$s)</string>
+    <string name="notification_title_started">Linea %1$s (%2$s) • Corsa partita</string>
+    <string name="notification_title_delayed">Linea %1$s (%2$s) • Ritardo +%3$d min</string>
+    <string name="notification_title_service_alert">Linea %1$s (%2$s) • Avviso di servizio</string>
+    <string name="notification_title_cancelled">Linea %1$s (%2$s) • Corsa cancellata</string>
+    <string name="notification_title_restored">Linea %1$s (%2$s) • Corsa ripristinata</string>
+    <string name="notification_title_crowding">Linea %1$s · Corsa %2$s</string>
+
+    <!-- Percorso ("Come arrivo a...") + Casa/Lavoro + Indirizzi reali + Data/Ora -->
+    <string name="route_title">Come arrivo a…</string>
+    <string name="route_origin_label">Partenza</string>
+    <string name="route_destination_label">Destinazione</string>
+    <string name="route_origin_hint">Digita un indirizzo o una fermata UNISA</string>
+    <string name="route_destination_hint">Digita destinazione (es. Via Isolella 1/b, Fisciano)</string>
+    <string name="route_origin_current_gps">La mia posizione</string>
+    <string name="route_place_home">Casa</string>
+    <string name="route_place_work">Lavoro</string>
+    <string name="route_place_not_set">Non impostato</string>
+    <string name="route_day_today">Oggi</string>
+    <string name="route_day_tomorrow">Domani</string>
+    <string name="route_day_pick">Scegli data</string>
+    <string name="route_time_now">Adesso</string>
+    <string name="route_search_button">Calcola percorso</string>
+    <string name="route_empty_hint">Scegli partenza, destinazione (indirizzo reale, Casa, Lavoro o fermata), giorno e ora.</string>
+    <string name="route_same_place">Origine e destinazione coincidono (distanza inferiore a 50 m).</string>
+    <string name="route_no_gps">Posizione GPS non disponibile: concedi il permesso oppure seleziona un indirizzo o un chip rapido.</string>
+    <string name="route_no_results">Nessuna linea diretta raggiungibile a piedi (entro 2 km) per questa combinazione.</string>
+    <string name="route_select_valid_origin">Seleziona un indirizzo di partenza valido dai suggerimenti oppure usa un chip rapido.</string>
+    <string name="route_select_valid_destination">Seleziona un indirizzo di destinazione valido dai suggerimenti oppure usa un chip rapido.</string>
+    <string name="route_walk_info">A piedi %1$d m (~%2$d min) fino a %3$s</string>
+    <string name="route_walk_final_info"> • poi %1$d m (~%2$d min) a piedi</string>
+    <string name="route_ride_info">Scendi a %1$s • %2$s → %3$s (%4$d min a bordo)</string>
+    <string name="route_no_more_trips">Non ci sono corse dopo quest\'orario per il giorno scelto</string>
+    <string name="route_past_time_not_allowed">Non puoi selezionare un orario precedente a quello attuale per oggi.</string>
+    <string name="route_time_reset_to_now">Orario reimpostato su Adesso per la data odierna.</string>
+    <string name="place_dialog_title">Imposta %1$s</string>
+    <string name="place_autocomplete_hint">Cerca indirizzo reale (es. Via Isolella 1/b, Fisciano)</string>
+    <string name="place_autocomplete_helper">Digita almeno 3 caratteri e seleziona un indirizzo dai suggerimenti</string>
+    <string name="place_error_select_suggestion">Seleziona un indirizzo valido dai suggerimenti</string>
+    <string name="place_resolving_coordinates">Verifica indirizzo in corso…</string>
+    <string name="place_saved_toast">%1$s salvato: %2$s</string>
+
+    <!-- Preferiti -->
+    <string name="favorites_places_header">Luoghi salvati</string>
+    <string name="favorites_lines_header">Linee preferite</string>
+    <string name="favorites_stops_header">Fermate preferite</string>
+    <string name="favorites_empty_title">Nessun preferito salvato</string>
+    <string name="favorites_empty_desc">Tocca la stella su una linea o su una fermata per ritrovarla subito qui, anche offline per gli orari statici.</string>
+
+    <!-- Modulo Autista -->
+    <string name="driver_trips_title">Corse del giorno</string>
+    <string name="driver_trips_subtitle">Seleziona una corsa per avviare la guida oppure cancella una partenza</string>
+    <string name="driver_trips_search_hint">Filtra per linea, fermata o orario (es. 17, Nocera, 09:40)…</string>
+    <string name="driver_trips_empty_search">Nessuna corsa corrisponde al filtro inserito.</string>
+    <string name="driver_trip_departure">Partenza %1$s</string>
+    <string name="driver_console_title">Console di bordo</string>
+    <string name="driver_status_idle">Corsa pronta — in attesa di avvio</string>
+    <string name="driver_status_running_sim">In corsa • Simulatore stradale attivo</string>
+    <string name="driver_status_running_real">In corsa • GPS reale attivo</string>
+    <string name="driver_status_completed">Capolinea raggiunto — termina per inviare il report</string>
+    <string name="driver_status_cancelled">Corsa cancellata</string>
+    <string name="driver_next_stop_label">PROSSIMA FERMATA</string>
+    <string name="driver_next_stop_none">Capolinea di arrivo</string>
+    <string name="driver_next_stop_distance">a %1$d m • ETA %2$d min</string>
+    <string name="driver_switch_sim">Simulatore GPS</string>
+    <string name="driver_switch_real">GPS Reale</string>
+    <string name="driver_start_trip">Avvia corsa</string>
+    <string name="driver_end_trip">Termina corsa</string>
+    <string name="driver_send_alert">Segnala ritardo / traffico</string>
+    <string name="driver_cancel_trip">Cancella corsa</string>
+    <string name="driver_restore_trip">Ripristina corsa</string>
+    <string name="driver_cancel_dialog_title">Cancella corsa %1$s</string>
+    <string name="driver_restore_dialog_title">Ripristina corsa %1$s</string>
+    <string name="driver_restore_dialog_message">Vuoi ripristinare la corsa per il %1$s? I passeggeri con notifiche attive verranno avvisati.</string>
+    <string name="driver_cancel_reason_mech">Guasto meccanico</string>
+    <string name="driver_cancel_reason_road">Viabilità interrotta</string>
+    <string name="driver_cancel_reason_force">Cause di forza maggiore</string>
+    <string name="driver_cancel_custom_hint">Nota personalizzata (opzionale)</string>
+    <string name="driver_trip_cancelled_toast">Corsa cancellata e avviso inviato ai passeggeri</string>
+    <string name="driver_trip_restored_toast">Corsa ripristinata e notifica inviata ai passeggeri</string>
+    <string name="driver_future_trip_drive_blocked">La guida live è disponibile solo per oggi. Puoi cancellare o ripristinare la corsa per la data scelta.</string>
+    <string name="driver_alert_dialog_title">Invia avviso ai passeggeri</string>
+    <string name="driver_alert_sent">Avviso inviato in tempo reale ai passeggeri</string>
+    <string name="driver_alert_opt_traffic_10">Traffico intenso (+10 min)</string>
+    <string name="driver_alert_opt_delay_20">Ritardo accumulato (+20 min)</string>
+    <string name="driver_alert_opt_detour">Deviazione temporanea sul percorso</string>
+    <string name="driver_alert_opt_detour_active">%1$s (già inviata)</string>
+    <string name="driver_alert_detour_already_sent">Deviazione temporanea già segnalata per questa corsa</string>
+    <string name="driver_live_crowding_label">AFFOLLAMENTO A BORDO (LIVE)</string>
+    <string name="driver_live_crowding_updated">Affollamento live aggiornato: %1$s</string>
+    <string name="driver_crowding_dialog_title">Report di fine corsa</string>
+    <string name="driver_crowding_dialog_desc">Indica l\'affollamento riscontrato per aggiornare lo storico della fascia oraria:</string>
+    <string name="driver_crowding_low">Poco affollato</string>
+    <string name="driver_crowding_medium">Mediamente affollato</string>
+    <string name="driver_crowding_high">Molto affollato</string>
+    <string name="driver_crowding_notes_hint">Note opzionali (es. lezione mattutina, pioggia…)</string>
+    <string name="driver_crowding_saved">Report di affollamento salvato nello storico</string>
+    <string name="driver_gps_fallback_sim">GPS reale non disponibile: attivato il Simulatore GPS.</string>
+    <string name="driver_tracking_channel_name">Tracciamento corsa attiva</string>
+    <string name="driver_tracking_notif_title">Corsa in corso • %1$s</string>
+    <string name="driver_tracking_notif_text">Invio posizione GPS attivo in background</string>
+    <string name="driver_tracking_notif_permission_denied">Notifiche non consentite: il GPS in background resta attivo ma l\'avviso in barra di stato non sarà visibile.</string>
+</resources>

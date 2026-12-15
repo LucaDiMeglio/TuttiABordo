@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spaziature standard -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_sm">8dp</dimen>
+    <dimen name="spacing_md">12dp</dimen>
+    <dimen name="spacing_card">14dp</dimen>
+    <dimen name="spacing_lg">16dp</dimen>
+    <dimen name="spacing_xl">20dp</dimen>
+    <dimen name="spacing_xxl">24dp</dimen>
+
+    <!-- Raggi card e pulsanti -->
+    <dimen name="radius_sm">12dp</dimen>
+    <dimen name="radius_md">14dp</dimen>
+    <dimen name="radius_lg">16dp</dimen>
+
+    <!-- Tipografia -->
+    <dimen name="text_caption">11sp</dimen>
+    <dimen name="text_label">12sp</dimen>
+    <dimen name="text_body_sm">13sp</dimen>
+    <dimen name="text_body">14sp</dimen>
+    <dimen name="text_subtitle">15sp</dimen>
+    <dimen name="text_title_sm">16sp</dimen>
+    <dimen name="text_title">18sp</dimen>
+    <dimen name="text_headline">19sp</dimen>
+    <dimen name="text_display">22sp</dimen>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <!-- Manteniamo il tema ad alta leggibilità uniforme anche se il dispositivo ha il tema scuro attivo -->
+    <style name="Base.Theme.TuttiABordo" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/unisa_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/unisa_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/unisa_on_primary_container</item>
+        <item name="colorSecondary">@color/unisa_secondary</item>
+        <item name="colorSecondaryContainer">@color/unisa_secondary_container</item>
+        <item name="android:colorBackground">@color/surface_background</item>
+        <item name="colorSurface">@color/surface_card</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutlineVariant">@color/divider</item>
+    </style>
+</resources>

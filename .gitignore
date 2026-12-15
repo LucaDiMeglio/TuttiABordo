@@ -1,0 +1,28 @@
+*.iml
+.gradle/
+.idea/
+/local.properties
+local.properties
+/build
+/captures
+.externalNativeBuild
+.cxx
+.DS_Store
+Thumbs.db
+
+# Keystore, certificati e segreti locali
+*.jks
+*.keystore
+*.p12
+*.pem
+*.PublishSettings
+.env
+.env.*
+
+# Artefatti di distribuzione
+*.apk
+*.aab
+
+# File locali / note interne
+AGENTS.md
+.agent/
